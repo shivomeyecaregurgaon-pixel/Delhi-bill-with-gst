@@ -172,12 +172,10 @@
         </datalist>
 
         <section class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end pt-1 text-xs sm:text-sm font-semibold text-gray-800 relative z-10">
-            <!-- Left-aligned Reference terms block to occupy whitespace structural area cleanly -->
             <div class="border border-gray-300 p-2.5 rounded bg-gray-50/30 space-y-1 h-full flex flex-col justify-between">
                 <div>
                     <span class="text-[10px] uppercase font-black text-blue-900 tracking-wide block mb-0.5">Terms & Conditions:</span>
                     <p class="text-[11px] text-gray-500 font-medium leading-tight">Goods once processed and dispatched as per individual ophthalmic prescriptions cannot be cancelled, refunded, or exchanged.</p>
-                    
                 </div>
                 <div class="pt-2 border-t border-dashed border-gray-200 flex items-center gap-2">
                     <span class="text-gray-600 uppercase text-[10px] font-black min-w-[110px]">Received with Thanks:</span>
@@ -185,7 +183,6 @@
                 </div>
             </div>
 
-            <!-- Right-aligned ledger balances card layout blocks -->
             <div class="border border-gray-300 divide-y divide-gray-200 rounded overflow-hidden">
                 <div class="flex justify-between items-center p-2">
                     <span class="text-right flex-1 pr-4 text-gray-600 font-bold uppercase text-[11px]">Total Consultation Amount:</span>
@@ -240,7 +237,6 @@
     </main>
 
     <script>
-        // System Data Inventory Map
         const PRICE_LIST = {
             "Consultation ": 500,
             "Consultation": 300,
@@ -432,17 +428,16 @@
                     year = String(d.getFullYear()).slice(-2);
                 }
             }
-            document.getElementById('label_invoice_num').value = `${day}/${month}/${year}/${paddedSequenceStr}`;
+            // Restored clinic's exact format: YY/MM/DD/SEQ
+            document.getElementById('label_invoice_num').value = `${year}/${month}/${day}/${paddedSequenceStr}`;
         }
 
         function buildStructuralGridShell() {
             const tbody = document.getElementById('billing_rows_body');
             const structuralRowsCount = tbody.querySelectorAll('tr:not(.blank-placeholder-row)').length;
             
-            // Remove previous dynamic padding nodes safely
             tbody.querySelectorAll('.blank-placeholder-row').forEach(node => node.remove());
             
-            // Inject empty structural lines if under the fixed threshold
             if(structuralRowsCount < MINIMUM_ROWS_COUNT) {
                 const paddingNeeded = MINIMUM_ROWS_COUNT - structuralRowsCount;
                 for(let idx = 0; idx < paddingNeeded; idx++) {
@@ -461,8 +456,6 @@
 
         function addNewBillingRow(initialService = "", initialPrice = 0) {
             const tbody = document.getElementById('billing_rows_body');
-            
-            // Insert tracking rows right ahead of structural placeholder blanks
             const placeholders = tbody.querySelectorAll('.blank-placeholder-row');
             const targetRefNode = placeholders.length > 0 ? placeholders[0] : null;
             
@@ -542,7 +535,6 @@
 
             document.getElementById('bill_words_amount').innerText = convertAmountToWords(currentPaidVal);
             
-            // Re-align cosmetic structural balancing boxes seamlessly
             buildStructuralGridShell();
         }
 
@@ -569,7 +561,6 @@
             populateSearchDatalist();
             buildStructuralGridShell();
             
-            // Pre-seed demo setup values cleanly
             addNewBillingRow("Consultation", 300);
             addNewBillingRow("Sono Fusion", 450);
             
