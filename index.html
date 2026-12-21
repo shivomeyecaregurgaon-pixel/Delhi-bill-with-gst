@@ -210,7 +210,10 @@
                 </div>
 
                 <div class="flex justify-between items-center p-2 bg-slate-50/60">
-                    <span class="text-right flex-1 pr-4 text-gray-800 font-bold uppercase text-[11px]">Total (Incl. GST):</span>
+                    <div class="text-right flex-1 pr-4 flex items-center justify-end gap-1">
+                        <span class="text-gray-800 font-bold uppercase text-[11px]">Total (Incl. GST):</span>
+                        <input type="number" id="input_total_with_gst" value="" placeholder="0" oninput="handleReverseTotalInput()" class="w-20 border border-blue-300 rounded bg-white text-center text-xs font-black no-print py-0.5 text-blue-900">
+                    </div>
                     <span class="w-24 text-right font-black text-gray-900" id="label_total_with_gst">0</span>
                 </div>
 
@@ -378,7 +381,7 @@
             if (PRICE_LIST.hasOwnProperty(currentTextValue)) {
                 priceField.value = Math.round(PRICE_LIST[currentTextValue]);
             }
-            recalculateLedgerTotals();
+            recalculateLedgerTotals(true);
         }
 
         function convertAmountToWords(amount) {
@@ -481,8 +484,8 @@
                     <input type="text" list="medications_services_list" value="${initialService}" oninput="handleItemSearchInput(this)" placeholder="Type service, medicine, or custom item..." class="particulars-input w-full bg-transparent focus:outline-none font-bold text-gray-900 border-b border-dashed border-gray-200 py-0.5 placeholder:font-normal placeholder:text-gray-400">
                     <button type="button" onclick="removeActiveBillingRow(this)" class="no-print absolute -left-6 top-1/2 -translate-y-1/2 text-red-500 hover:text-red-700 text-xs font-bold opacity-0 hover:opacity-100 transition-opacity focus:opacity-100">✕</button>
                 </td>
-                <td class="p-2 border-r border-gray-300"><input type="number" value="${priceVal}" placeholder="0" oninput="recalculateLedgerTotals()" class="w-full bg-transparent text-right focus:outline-none price-field font-bold placeholder:text-gray-400"></td>
-                <td class="p-2 border-r border-gray-300"><input type="number" value="1" oninput="recalculateLedgerTotals()" class="w-full bg-transparent text-center focus:outline-none qty-field font-bold"></td>
+                <td class="p-2 border-r border-gray-300"><input type="number" value="${priceVal}" placeholder="0" oninput="recalculateLedgerTotals(true)" class="w-full bg-transparent text-right focus:outline-none price-field font-bold placeholder:text-gray-400"></td>
+                <td class="p-2 border-r border-gray-300"><input type="number" value="1" oninput="recalculateLedgerTotals(true)" class="w-full bg-transparent text-center focus:outline-none qty-field font-bold"></td>
                 <td class="p-2 font-black text-gray-900 text-right net-amount-cell">${priceVal === "" ? 0 : priceVal}</td>
             `;
             
@@ -492,15 +495,58 @@
                 tbody.appendChild(tr);
             }
             
-            recalculateLedgerTotals();
+            recalculateLedgerTotals(true);
         }
 
         function removeActiveBillingRow(buttonElement) {
             buttonElement.closest('tr').remove();
-            recalculateLedgerTotals();
+            recalculateLedgerTotals(true);
         }
 
-        function recalculateLedgerTotals() {
+        function handleReverseTotalInput() {
+            const totalInput = document.getElementById('input_total_with_gst');
+            const rawTotal = parseFloat(totalInput.value);
+            const gstMode = document.getElementById('gst_mode').value;
+
+            if (isNaN(rawTotal) || totalInput.value.trim() === '') {
+                return;
+            }
+
+            const tbody = document.getElementById('billing_rows_body');
+            let operationalRows = tbody.querySelectorAll('tr:not(.blank-placeholder-row)');
+            if (operationalRows.length === 0) {
+                addNewBillingRow();
+                operationalRows = tbody.querySelectorAll('tr:not(.blank-placeholder-row)');
+            }
+
+            const firstRow = operationalRows[0];
+            const particularsInput = firstRow.querySelector('.particulars-input');
+            const priceField = firstRow.querySelector('.price-field');
+            const qtyField = firstRow.querySelector('.qty-field');
+
+            if (!particularsInput.value.trim()) {
+                particularsInput.value = "Total Package / Service";
+            }
+
+            const currentQty = parseFloat(qtyField.value) || 1;
+            const otherRowsSum = Array.from(operationalRows).slice(1).reduce((sum, row) => {
+                const q = parseFloat(row.querySelector('.qty-field').value) || 0;
+                const p = Math.round(parseFloat(row.querySelector('.price-field').value) || 0);
+                return sum + Math.round(q * p);
+            }, 0);
+
+            if (gstMode === 'inclusive') {
+                const targetFirstRowTotal = Math.max(0, Math.round(rawTotal) - otherRowsSum);
+                priceField.value = Math.round(targetFirstRowTotal / currentQty);
+            } else {
+                const targetBaseTotal = Math.max(0, Math.round(rawTotal / 1.05) - otherRowsSum);
+                priceField.value = Math.round(targetBaseTotal / currentQty);
+            }
+
+            recalculateLedgerTotals(false);
+        }
+
+        function recalculateLedgerTotals(syncTotalInput = true) {
             const tbody = document.getElementById('billing_rows_body');
             const gstMode = document.getElementById('gst_mode').value;
             let rowSum = 0;
@@ -542,6 +588,11 @@
             document.getElementById('label_sgst').innerText = calculatedSgst.toFixed(2);
             document.getElementById('label_total_with_gst').innerText = totalWithGst;
 
+            if (syncTotalInput) {
+                const totalInput = document.getElementById('input_total_with_gst');
+                totalInput.value = rowSum > 0 ? totalWithGst : "";
+            }
+
             const discountInputStr = document.getElementById('input_discount').value.trim();
             let computedDiscountVal = 0;
 
@@ -576,6 +627,7 @@
                 document.getElementById('bill_phone').value = "";
                 document.getElementById('bill_age_sex').value = "";
                 document.getElementById('bill_address').value = "";
+                document.getElementById('input_total_with_gst').value = "";
                 document.getElementById('input_discount').value = "0";
                 document.getElementById('input_paid').value = "0";
                 document.getElementById('bill_seq_no').value = "1";
@@ -593,7 +645,6 @@
             populateSearchDatalist();
             buildStructuralGridShell();
             
-            // Start with one blank row ready to type (autocomplete still works from PRICE_LIST)
             addNewBillingRow();
             
             generateSystemInvoiceNumber();
